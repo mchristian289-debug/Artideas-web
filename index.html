@@ -169,6 +169,34 @@ footer{background:#14211B;color:#F1F3EE;border-top:0}
 .mats .pv .pi{height:120px;background-size:cover;background-position:center}
 .pv strong{display:block;padding:8px 10px 2px;font-size:.9rem}
 .pv small{display:block;padding:0 10px 8px;opacity:.7;font-size:.78rem}
+.r-form{padding:22px 20px 24px;display:grid;gap:14px}
+.r-form h3{font-size:1.4rem;padding-right:44px}
+.r-form label{color:#A9B6AE}
+.r-form input,.r-form select,.r-form textarea{background:#F7F3EA;color:#2A241C;border-color:transparent}
+.r-stars{display:flex;gap:4px}
+.r-stars button{background:none;border:0;padding:0 2px;font-size:2rem;line-height:1;color:rgba(255,255,255,.3);cursor:pointer}
+.r-stars button.on{color:#F2B84B}
+.r-count{font-size:.8rem;color:#A9B6AE;text-align:right}
+.r-prev{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.r-prev div{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden}
+.r-prev img{width:100%;height:100%;object-fit:cover;display:block}
+.r-prev button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;line-height:1}
+.r-acc{display:flex;gap:10px;flex-wrap:wrap}
+.r-acc .btn.ghost{margin-left:0}
+.r-err{color:#FFB4A8;font-size:.9rem;min-height:1.2em}
+.r-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.r-sum b{font:800 1.6rem "Bricolage Grotesque",sans-serif}
+.est{color:#E0A02B;letter-spacing:2px}
+.rlist{columns:3 260px;column-gap:20px}
+.rev{break-inside:avoid;margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.rev p{margin:8px 0 12px;overflow-wrap:anywhere}
+.rev cite{font-style:normal;font-weight:600;color:var(--muted);font-size:.9rem}
+.rev .fotos{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.rev .fotos button{width:64px;height:64px;padding:0;border:0;border-radius:8px;overflow:hidden;cursor:pointer}
+.rev .fotos img{width:100%;height:100%;object-fit:cover;display:block}
+#lb{position:fixed;inset:0;z-index:30;background:rgba(10,16,13,.9);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{max-width:100%;max-height:100%;border-radius:10px}
 </style>
 </head>
 <body>
@@ -283,6 +311,23 @@ footer{background:#14211B;color:#F1F3EE;border-top:0}
   <a class="btn m-cotizar" id="m-cotizar" href="#contacto" target="_blank" rel="noopener">Cotizar este mueble</a>
 </div>
 
+<div class="modal" id="rmodal" hidden role="dialog" aria-modal="true" aria-labelledby="r-titulo">
+  <div class="m-box">
+    <button type="button" class="m-close" id="r-close" aria-label="Cerrar">×</button>
+    <form class="r-form" id="rform" novalidate>
+      <h3 id="r-titulo">Cuéntanos cómo te fue</h3>
+      <div><label for="r-nombre">Tu nombre</label><input id="r-nombre" maxlength="60" autocomplete="name"></div>
+      <div><label for="r-mueble">Mueble que compraste</label><select id="r-mueble"></select></div>
+      <div><label id="r-estl">Tu calificación</label><div class="r-stars" id="r-stars" role="radiogroup" aria-labelledby="r-estl"></div></div>
+      <div><label for="r-texto">Tu comentario</label><textarea id="r-texto" rows="4" maxlength="600" placeholder="¿Qué tal quedó el mueble? ¿Cómo fue la atención y la instalación?"></textarea><div class="r-count" id="r-count">0/600</div></div>
+      <div><label for="r-fotos">Fotos del trabajo (opcional, máximo 4)</label><input id="r-fotos" type="file" accept="image/*" multiple><div class="r-prev" id="r-prev"></div></div>
+      <div class="r-err" id="r-err" role="alert"></div>
+      <div class="r-acc"><button class="btn" type="submit">Guardar comentario</button><button class="btn ghost" type="button" id="r-cancel">Cancelar</button></div>
+    </form>
+  </div>
+</div>
+<div id="lb" hidden><img alt="Foto ampliada"></div>
+
 <a class="wa" id="wa" href="#contacto" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg></a>
 
 <footer><div class="wrap">© 2026 ArtIdeas. Inspira, Crea y Transforma tu Hogar.</div></footer>
@@ -385,18 +430,103 @@ document.addEventListener("keydown",function(e){
   if(e.key==="ArrowRight"){paso(1)}
 });
 
-// Comentarios de clientes: agrega aquí cada comentario, por ejemplo {n:"Nombre",c:"Ciudad",t:"Comentario del cliente"}
+// Comentarios de clientes
+// TESTIMONIOS: comentarios que agregas tú a mano, por ejemplo {n:"Nombre",c:"Mueble",t:"Comentario",r:5,fotos:["fotos/cliente1.jpg"]}
 var TESTIMONIOS=[];
-(function(){
+var CLAVE="artideas_comentarios_v1",MAXFOTOS=4,LISTA=[],nuevasFotos=[],puntaje=0;
+// Guardado: por ahora cada comentario se guarda en el navegador de quien lo escribe.
+// Para que todos los visitantes vean los comentarios, estas dos funciones se conectan a una base de datos en internet.
+function cargarComentarios(){try{return JSON.parse(localStorage.getItem(CLAVE)||"[]")}catch(e){return []}}
+function guardarComentarios(l){try{localStorage.setItem(CLAVE,JSON.stringify(l));return true}catch(e){return false}}
+var ENT={"&":"&amp;","<":"&lt;",">":"&gt;"};
+function esc(s){return String(s).replace(/[&<>]/g,function(ch){return ENT[ch]}).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function estrellas(n){return '<span class="est" role="img" aria-label="'+n+' de 5 estrellas">'+"★".repeat(n)+"☆".repeat(5-n)+'</span>'}
+function tarjeta(q,qi){
+  var fecha=q.f?new Date(q.f).toLocaleDateString("es-CO",{day:"numeric",month:"short",year:"numeric"}):"";
+  var fts=(q.fotos||[]).map(function(src,i){return '<button type="button" data-q="'+qi+'" data-i="'+i+'" aria-label="Ver foto '+(i+1)+'"><img src="'+esc(src)+'" alt="Foto del trabajo" loading="lazy"></button>'}).join("");
+  return '<article class="rev">'+(q.r?estrellas(q.r):"")+'<p>“'+esc(q.t)+'”</p><cite>'+esc(q.n)+(q.c?" · "+esc(q.c):"")+(fecha?" · "+fecha:"")+'</cite>'+(fts?'<div class="fotos">'+fts+'</div>':"")+'</article>';
+}
+function pintarComentarios(){
   var c=$("comentarios");
-  if(TESTIMONIOS.length){
-    c.className="quotes";
-    c.innerHTML=TESTIMONIOS.map(function(q){return '<blockquote class="quote"><p>“'+q.t+'”</p><cite>'+q.n+(q.c?' · '+q.c:'')+'</cite></blockquote>'}).join("");
+  LISTA=cargarComentarios().reverse().concat(TESTIMONIOS);
+  var btn='<button type="button" class="btn" id="r-abrir">Dejar mi comentario</button>';
+  if(!LISTA.length){
+    c.innerHTML='<div class="banner"><h3>Aquí irán los comentarios de nuestros clientes</h3><p>¿Ya tienes un mueble ArtIdeas? Cuéntanos cómo te fue y califícanos de 1 a 5 estrellas.</p>'+btn+'</div>';
     return;
   }
-  var msg=encodeURIComponent("Hola ArtIdeas, quiero dejar mi comentario sobre mi mueble.");
-  c.innerHTML='<div class="banner"><h3>Aquí irán los comentarios de nuestros clientes</h3><p>¿Ya tienes un mueble ArtIdeas? Cuéntanos cómo te fue y lo publicamos en esta sección.</p><a class="btn" href="https://wa.me/'+WHATSAPP+'?text='+msg+'" target="_blank" rel="noopener">Dejar mi comentario</a></div>';
-})();
+  var con=LISTA.filter(function(q){return q.r}),prom=0;
+  con.forEach(function(q){prom+=q.r});
+  prom=con.length?prom/con.length:0;
+  c.innerHTML='<div class="r-sum"><div>'+(con.length?'<b>'+prom.toFixed(1)+'</b> '+estrellas(Math.round(prom))+' · ':"")+LISTA.length+(LISTA.length===1?" comentario":" comentarios")+'</div>'+btn+'</div><div class="rlist">'+LISTA.map(tarjeta).join("")+'</div>';
+}
+
+// Formulario para dejar un comentario
+var rm=$("rmodal"),rUlt=null;
+["Prefiero no indicarlo"].concat(LINEAS,["Otro mueble"]).forEach(function(t){var o=document.createElement("option");o.textContent=t;$("r-mueble").appendChild(o)});
+$("r-stars").innerHTML=[1,2,3,4,5].map(function(n){return '<button type="button" role="radio" aria-checked="false" aria-label="'+n+(n===1?" estrella":" estrellas")+'" data-v="'+n+'">★</button>'}).join("");
+function marcar(n){puntaje=n;Array.prototype.forEach.call($("r-stars").children,function(b,i){b.classList.toggle("on",i<n);b.setAttribute("aria-checked",i+1===n?"true":"false")})}
+function pintarPrev(){$("r-prev").innerHTML=nuevasFotos.map(function(src,i){return '<div><img src="'+src+'" alt="Foto '+(i+1)+'"><button type="button" data-x="'+i+'" aria-label="Quitar foto '+(i+1)+'">×</button></div>'}).join("")}
+function abrirForm(){
+  $("rform").reset();nuevasFotos=[];marcar(0);pintarPrev();$("r-err").textContent="";$("r-count").textContent="0/600";
+  rUlt=document.activeElement;rm.hidden=false;document.body.style.overflow="hidden";$("r-nombre").focus();
+}
+function cerrarForm(){rm.hidden=true;document.body.style.overflow="";if(rUlt){rUlt.focus()}}
+// Reduce cada foto a un máximo de 900 px para que ocupe poco espacio
+function reducir(file,cb){
+  var rd=new FileReader();
+  rd.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var k=Math.min(1,900/Math.max(im.width,im.height)),cv=document.createElement("canvas");
+      cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+      cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+      cb(cv.toDataURL("image/jpeg",.72));
+    };
+    im.onerror=function(){cb(null)};
+    im.src=rd.result;
+  };
+  rd.onerror=function(){cb(null)};
+  rd.readAsDataURL(file);
+}
+$("comentarios").addEventListener("click",function(e){
+  if(e.target.closest("#r-abrir")){abrirForm();return}
+  var b=e.target.closest("[data-q]");
+  if(b){$("lb").firstElementChild.src=LISTA[+b.getAttribute("data-q")].fotos[+b.getAttribute("data-i")];$("lb").hidden=false}
+});
+$("lb").addEventListener("click",function(){$("lb").hidden=true});
+$("r-stars").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b){marcar(+b.getAttribute("data-v"))}});
+$("r-texto").addEventListener("input",function(){$("r-count").textContent=$("r-texto").value.length+"/600"});
+$("r-prev").addEventListener("click",function(e){var b=e.target.closest("[data-x]");if(b){nuevasFotos.splice(+b.getAttribute("data-x"),1);pintarPrev()}});
+$("r-fotos").addEventListener("change",function(e){
+  var files=Array.prototype.slice.call(e.target.files||[]).filter(function(f){return /^image\//.test(f.type)});
+  e.target.value="";
+  if(nuevasFotos.length+files.length>MAXFOTOS){$("r-err").textContent="Puedes subir máximo "+MAXFOTOS+" fotos."}
+  files.slice(0,Math.max(MAXFOTOS-nuevasFotos.length,0)).forEach(function(f){
+    reducir(f,function(url){if(url&&nuevasFotos.length<MAXFOTOS){nuevasFotos.push(url);pintarPrev()}});
+  });
+});
+$("r-close").addEventListener("click",cerrarForm);
+$("r-cancel").addEventListener("click",cerrarForm);
+rm.addEventListener("click",function(e){if(e.target===rm){cerrarForm()}});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape"){return}
+  if(!$("lb").hidden){$("lb").hidden=true;return}
+  if(!rm.hidden){cerrarForm()}
+});
+$("rform").addEventListener("submit",function(e){
+  e.preventDefault();
+  var n=$("r-nombre").value.trim(),t=$("r-texto").value.trim(),err=$("r-err");
+  if(!n){err.textContent="Escribe tu nombre.";$("r-nombre").focus();return}
+  if(!puntaje){err.textContent="Elige de 1 a 5 estrellas.";return}
+  if(t.length<10){err.textContent="Cuéntanos un poco más en tu comentario (mínimo 10 letras).";$("r-texto").focus();return}
+  var mueble=$("r-mueble").selectedIndex>0?$("r-mueble").value:"";
+  var lista=cargarComentarios();
+  lista.push({n:n,c:mueble,t:t,r:puntaje,fotos:nuevasFotos.slice(),f:new Date().toISOString()});
+  if(!guardarComentarios(lista)){err.textContent="No se pudo guardar. Prueba con menos fotos o con fotos más livianas.";return}
+  cerrarForm();pintarComentarios();
+  $("testimonios").scrollIntoView();
+});
+pintarComentarios();
 
 $("wa").href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Hola ArtIdeas, quiero cotizar un mueble.");
 
