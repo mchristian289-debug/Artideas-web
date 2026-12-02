@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ArtIdeas | Equipo</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0D1914;color:#EEF2EE}
+main{max-width:760px;margin:0 auto;padding:24px 16px}
+h1{font-size:1.6rem;margin:0 0 12px}
+a{color:#E3C48C}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;margin:14px 0}
+label{display:block;margin-bottom:6px}
+input,button{font:inherit;padding:10px;border-radius:8px;border:0}
+input{width:100%;margin:6px 0 12px;background:#F7F3EA;color:#2A241C}
+button{background:#C79A5B;color:#1E2421;font-weight:600;cursor:pointer;margin:0 8px 8px 0}
+button.sec{background:transparent;color:#EEF2EE;border:1px solid rgba(255,255,255,.3)}
+.fotos img{width:90px;height:90px;object-fit:cover;border-radius:8px;margin:6px 6px 0 0}
+.est{color:#F2B84B}.err{color:#FFB4A8}.muted{opacity:.7}
+</style>
+</head>
+<body>
+<main>
+<h1>ArtIdeas · Equipo</h1>
+<div id="app"></div>
+<p><a href="index.html">← Volver a la página</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js"></script>
+<script>
+// Pega aquí los mismos datos que en index.html
+var SUPABASE_URL="https://udqerpnbxcahucmtrhih.supabase.co",SUPABASE_KEY="sb_publishable_cyl3Ji9Ptwapz7LHfGULyA_t4nD-A3h",BUCKET="comentarios-fotos";
+var sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY),app=document.getElementById("app");
+var perfil=null,filtro="pendiente",cache={};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
+function $(id){return document.getElementById(id)}
+
+async function iniciar(){
+  var s=await sb.auth.getSession();
+  if(!s.data.session){login();return}
+  var p=await sb.from("perfiles").select("nombre,rol").eq("id",s.data.session.user.id).single();
+  perfil=p.data||{rol:"miembro",nombre:s.data.session.user.email};
+  panel();
+}
+function login(msg){
+  app.innerHTML='<div class="card"><form id="f"><label for="e">Correo</label><input id="e" type="email" required autocomplete="username"><label for="p">Contraseña</label><input id="p" type="password" required autocomplete="current-password"><button>Entrar</button><p class="err">'+(msg||"")+'</p></form></div>';
+  $("f").onsubmit=async function(ev){
+    ev.preventDefault();
+    var r=await sb.auth.signInWithPassword({email:$("e").value,password:$("p").value});
+    if(r.error){login("Correo o contraseña incorrectos.")}else{iniciar()}
+  };
+}
+function panel(){
+  var admin=perfil.rol==="admin";
+  app.innerHTML='<p>'+esc(perfil.nombre||"")+' · <b>'+esc(perfil.rol)+'</b> <button class="sec" id="salir">Cerrar sesión</button></p>'+
+    (admin?'<div id="tabs"></div><div id="lista"></div>':'<div class="card">Tu cuenta es de miembro. Aquí estará la herramienta de despiece y 3D.</div>');
+  $("salir").onclick=async function(){await sb.auth.signOut();iniciar()};
+  if(admin){tabs();cargar()}
+}
+function tabs(){
+  $("tabs").innerHTML=["pendiente","aprobado","rechazado"].map(function(e){
+    return '<button class="'+(e===filtro?"":"sec")+'" data-e="'+e+'">'+e+'s</button>';
+  }).join("");
+}
+async function cargar(){
+  var r=await sb.from("comentarios").select("*").eq("estado",filtro).order("creado",{ascending:false});
+  var L=$("lista");
+  if(r.error){L.innerHTML='<p class="err">No se pudieron cargar los comentarios. ¿Tu cuenta es administrador?</p>';return}
+  cache={};
+  L.innerHTML=r.data.length?r.data.map(function(q){
+    cache[q.id]=q;
+    var fo=(q.fotos||[]).map(function(p){
+      var u=sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
+      return '<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="Foto"></a>';
+    }).join("");
+    return '<div class="card"><span class="est">'+"★".repeat(q.estrellas)+"☆".repeat(5-q.estrellas)+'</span> <b>'+esc(q.nombre)+'</b> <span class="muted">'+esc(q.mueble||"")+' · '+new Date(q.creado).toLocaleDateString("es-CO")+'</span><p>'+esc(q.texto)+'</p><div class="fotos">'+fo+'</div><p>'+
+      (q.estado!=="aprobado"?'<button data-a="aprobado" data-id="'+q.id+'">Aprobar</button>':"")+
+      (q.estado!=="rechazado"?'<button class="sec" data-a="rechazado" data-id="'+q.id+'">Rechazar</button>':"")+
+      '<button class="sec" data-a="borrar" data-id="'+q.id+'">Eliminar</button></p></div>';
+  }).join(""):'<p class="muted">No hay comentarios en esta lista.</p>';
+}
+app.onclick=async function(ev){
+  var b=ev.target.closest("button");if(!b){return}
+  if(b.dataset.e){filtro=b.dataset.e;tabs();cargar();return}
+  var id=b.dataset.id,a=b.dataset.a;if(!a){return}
+  if(a==="borrar"){
+    if(!confirm("¿Eliminar este comentario y sus fotos?")){return}
+    var f=(cache[id]&&cache[id].fotos)||[];
+    if(f.length){await sb.storage.from(BUCKET).remove(f)}
+    await sb.from("comentarios").delete().eq("id",id);
+  }else{
+    await sb.from("comentarios").update({estado:a}).eq("id",id);
+  }
+  cargar();
+};
+iniciar();
+</script>
+</body>
+</html>
