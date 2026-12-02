@@ -322,7 +322,7 @@ footer{background:#14211B;color:#F1F3EE;border-top:0}
       <div><label for="r-texto">Tu comentario</label><textarea id="r-texto" rows="4" maxlength="600" placeholder="¿Qué tal quedó el mueble? ¿Cómo fue la atención y la instalación?"></textarea><div class="r-count" id="r-count">0/600</div></div>
       <div><label for="r-fotos">Fotos del trabajo (opcional, máximo 4)</label><input id="r-fotos" type="file" accept="image/*" multiple><div class="r-prev" id="r-prev"></div></div>
       <div class="r-err" id="r-err" role="alert"></div>
-      <div class="r-acc"><button class="btn" type="submit">Guardar comentario</button><button class="btn ghost" type="button" id="r-cancel">Cancelar</button></div>
+      <div class="r-acc"><button class="btn" type="submit">Enviar comentario</button><button class="btn ghost" type="button" id="r-cancel">Cancelar</button></div>
     </form>
   </div>
 </div>
@@ -330,8 +330,9 @@ footer{background:#14211B;color:#F1F3EE;border-top:0}
 
 <a class="wa" id="wa" href="#contacto" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z"/></svg></a>
 
-<footer><div class="wrap">© 2026 ArtIdeas. Inspira, Crea y Transforma tu Hogar.</div></footer>
+<footer><div class="wrap">© 2026 ArtIdeas. Inspira, Crea y Transforma tu Hogar. · <a href="admin.html">Acceso del equipo</a></div></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js"></script>
 <script>
 var WHATSAPP="573023702886";
 var LINEAS=["Cocinas","Closets","Centros de entretenimiento","Muebles de TV","Centros de mesa","Mesas de noche","Lavamanos de sobreponer","Recibidores de sala"];
@@ -433,11 +434,36 @@ document.addEventListener("keydown",function(e){
 // Comentarios de clientes
 // TESTIMONIOS: comentarios que agregas tú a mano, por ejemplo {n:"Nombre",c:"Mueble",t:"Comentario",r:5,fotos:["fotos/cliente1.jpg"]}
 var TESTIMONIOS=[];
-var CLAVE="artideas_comentarios_v1",MAXFOTOS=4,LISTA=[],nuevasFotos=[],puntaje=0;
-// Guardado: por ahora cada comentario se guarda en el navegador de quien lo escribe.
-// Para que todos los visitantes vean los comentarios, estas dos funciones se conectan a una base de datos en internet.
-function cargarComentarios(){try{return JSON.parse(localStorage.getItem(CLAVE)||"[]")}catch(e){return []}}
-function guardarComentarios(l){try{localStorage.setItem(CLAVE,JSON.stringify(l));return true}catch(e){return false}}
+var MAXFOTOS=4,LISTA=[],nuevasFotos=[],puntaje=0;
+// Conexión con Supabase: los comentarios se guardan en internet y los ve todo el mundo.
+// Pega aquí la URL del proyecto y la clave pública (publishable key).
+var SUPABASE_URL="https://udqerpnbxcahucmtrhih.supabase.co",SUPABASE_KEY="sb_publishable_cyl3Ji9Ptwapz7LHfGULyA_t4nD-A3h",BUCKET="comentarios-fotos";
+var sb=(window.supabase&&SUPABASE_KEY.indexOf("TU_CLAVE")<0)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+function urlFoto(p){return sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl}
+async function cargarComentarios(){
+  if(!sb){return []}
+  try{
+    var r=await sb.from("comentarios").select("nombre,mueble,estrellas,texto,fotos,creado").eq("estado","aprobado").order("creado",{ascending:false});
+    if(r.error){return []}
+    return r.data.map(function(q){return {n:q.nombre,c:q.mueble,t:q.texto,r:q.estrellas,f:q.creado,fotos:(q.fotos||[]).map(urlFoto)}});
+  }catch(e){return []}
+}
+// Devuelve "" si todo salió bien, o el mensaje de error
+async function guardarComentario(q){
+  if(!sb){return "Falta conectar la base de datos (revisa SUPABASE_URL y SUPABASE_KEY)."}
+  try{
+    var rutas=[];
+    for(var i=0;i<q.fotos.length;i++){
+      var blob=await (await fetch(q.fotos[i])).blob();
+      var ruta=Date.now()+"-"+Math.random().toString(36).slice(2,10)+".jpg";
+      var up=await sb.storage.from(BUCKET).upload(ruta,blob,{contentType:"image/jpeg"});
+      if(up.error){return "No se pudo subir una foto. Intenta con fotos más livianas."}
+      rutas.push(ruta);
+    }
+    var ins=await sb.from("comentarios").insert({nombre:q.n,mueble:q.c||null,estrellas:q.r,texto:q.t,fotos:rutas});
+    return ins.error?"No se pudo enviar el comentario. Intenta de nuevo.":"";
+  }catch(e){return "No hay conexión. Intenta de nuevo."}
+}
 var ENT={"&":"&amp;","<":"&lt;",">":"&gt;"};
 function esc(s){return String(s).replace(/[&<>]/g,function(ch){return ENT[ch]}).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function estrellas(n){return '<span class="est" role="img" aria-label="'+n+' de 5 estrellas">'+"★".repeat(n)+"☆".repeat(5-n)+'</span>'}
@@ -446,9 +472,9 @@ function tarjeta(q,qi){
   var fts=(q.fotos||[]).map(function(src,i){return '<button type="button" data-q="'+qi+'" data-i="'+i+'" aria-label="Ver foto '+(i+1)+'"><img src="'+esc(src)+'" alt="Foto del trabajo" loading="lazy"></button>'}).join("");
   return '<article class="rev">'+(q.r?estrellas(q.r):"")+'<p>“'+esc(q.t)+'”</p><cite>'+esc(q.n)+(q.c?" · "+esc(q.c):"")+(fecha?" · "+fecha:"")+'</cite>'+(fts?'<div class="fotos">'+fts+'</div>':"")+'</article>';
 }
-function pintarComentarios(){
+async function pintarComentarios(){
   var c=$("comentarios");
-  LISTA=cargarComentarios().reverse().concat(TESTIMONIOS);
+  LISTA=(await cargarComentarios()).concat(TESTIMONIOS);
   var btn='<button type="button" class="btn" id="r-abrir">Dejar mi comentario</button>';
   if(!LISTA.length){
     c.innerHTML='<div class="banner"><h3>Aquí irán los comentarios de nuestros clientes</h3><p>¿Ya tienes un mueble ArtIdeas? Cuéntanos cómo te fue y califícanos de 1 a 5 estrellas.</p>'+btn+'</div>';
@@ -520,11 +546,13 @@ $("rform").addEventListener("submit",function(e){
   if(!puntaje){err.textContent="Elige de 1 a 5 estrellas.";return}
   if(t.length<10){err.textContent="Cuéntanos un poco más en tu comentario (mínimo 10 letras).";$("r-texto").focus();return}
   var mueble=$("r-mueble").selectedIndex>0?$("r-mueble").value:"";
-  var lista=cargarComentarios();
-  lista.push({n:n,c:mueble,t:t,r:puntaje,fotos:nuevasFotos.slice(),f:new Date().toISOString()});
-  if(!guardarComentarios(lista)){err.textContent="No se pudo guardar. Prueba con menos fotos o con fotos más livianas.";return}
-  cerrarForm();pintarComentarios();
-  $("testimonios").scrollIntoView();
+  var bt=$("rform").querySelector("button[type=submit]");bt.disabled=true;err.textContent="Enviando...";
+  guardarComentario({n:n,c:mueble,t:t,r:puntaje,fotos:nuevasFotos.slice()}).then(function(msg){
+    bt.disabled=false;
+    if(msg){err.textContent=msg;return}
+    cerrarForm();
+    alert("¡Gracias! Tu comentario fue enviado y se publicará cuando el equipo lo apruebe.");
+  });
 });
 pintarComentarios();
 
