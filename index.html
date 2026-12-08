@@ -380,7 +380,13 @@ var actual="";
 // Fotos de cada mueble: sube una carpeta "fotos" al repositorio y escribe aquí las rutas.
 // El nombre debe ser igual al del mueble. Ejemplo:
 // FOTOS["Cocina integral completa"]=["fotos/cocina1.jpg","fotos/cocina2.jpg"];
-var FOTOS={};
+var FOTOS={
+  "Centro de entretenimiento":[
+    "Fotos/centro de entretenimiento/1.jpg",
+    "Fotos/centro de entretenimiento/2.jpg",
+    "Fotos/centro de entretenimiento/3.jpg"
+  ]
+};
 function thumbInner(d){
   var f=(FOTOS[d.n]||[])[0];
   return (f?'<img src="'+f+'" alt="'+d.n+'" loading="lazy">':'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONOS[d.l]+'</svg>')+'<span class="ver">Ver fotos</span>';
