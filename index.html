@@ -270,6 +270,7 @@ footer{background:#14211B;color:#F1F3EE;border-top:0}
   <details><summary>¿Los muebles se hacen a la medida?</summary><p>Sí. Todos los muebles se fabrican según las medidas de tu espacio.</p></details>
   <details><summary>¿Incluyen la instalación?</summary><p>Sí, llevamos e instalamos el mueble listo para usar.</p></details>
   <details><summary>¿Cómo puedo pagar?</summary><p>Las formas de pago y el anticipo se acuerdan en la cotización.</p></details>
+  <details><summary>¿Incluyen Transporte?</summary><p>Sí, entregamos tus muebles para que disfrutes un servicio completo y sin preocupaciones.</p></details>
   <details><summary>¿Cómo pido una cotización?</summary><p>Escríbenos por WhatsApp o llena el formulario de contacto con el mueble que buscas y las medidas aproximadas.</p></details>
 </div></section>
 
@@ -342,25 +343,37 @@ var ICONOS={
  "Cocinas":'<rect x="3" y="3" width="18" height="7"/><path d="M12 3v7M3 14h18v7H3zM3 17h18M12 17v4"/>',
  "Centros de entretenimiento":'<rect x="3" y="3" width="18" height="18"/><rect x="8" y="6" width="8" height="6"/><path d="M3 15h18M12 15v6"/>',
  "Muebles de TV":'<rect x="4" y="3" width="16" height="9"/><path d="M3 15h18v4H3zM5 19v2M19 19v2"/>',
- "Centros de mesa":'<rect x="3" y="9" width="18" height="3"/><path d="M6 12v8M18 12v8"/>',
+ "Mesa de centro para sala":'<rect x="3" y="9" width="18" height="3"/><path d="M6 12v8M18 12v8"/>',
  "Mesas de noche":'<rect x="6" y="5" width="12" height="13"/><path d="M6 11h12M10 8h4M10 14.5h4M8 18v3M16 18v3"/>',
- "Lavamanos de sobreponer":'<path d="M4 8c0 3 3 5 8 5s8-2 8-5zM12 3v5M12 3h4"/><rect x="4" y="15" width="16" height="6"/><path d="M12 15v6"/>',
+ "Muebles para lavamanos":'<path d="M4 8c0 3 3 5 8 5s8-2 8-5zM12 3v5M12 3h4"/><rect x="4" y="15" width="16" height="6"/><path d="M12 15v6"/>',
  "Recibidores de sala":'<rect x="4" y="9" width="16" height="3"/><path d="M6 12v8M18 12v8M8 5h8v4"/>',
- "Closets":'<rect x="4" y="3" width="16" height="18"/><path d="M12 3v18M9 11v2M15 11v2M4 17h16"/>'};
+ "Closets":'<rect x="4" y="3" width="16" height="18"/><path d="M12 3v18M9 11v2M15 11v2M4 17h16"/>',
+ "Escritorios":'<rect x="4" y="6" width="16" height="4"/><path d="M6 10v10M18 10v10M4 14h16"/>',
+ "Alacenas":'<rect x="5" y="3" width="14" height="18"/><path d="M5 10h14M12 3v18M9 7h1M15 7h1M9 14h1M15 14h1"/>',
+ "Muebles para baño":'<rect x="5" y="10" width="14" height="9"/><path d="M8 10V6h8v4M12 14v5"/>',
+ "Repisas flotantes":'<path d="M4 8h16M6 14h12M8 20h8"/>',
+ "Puertas":'<rect x="6" y="3" width="12" height="18"/><path d="M12 3v18M10 12h1"/>'};
 var DATOS=[
- {n:"Cocina con muebles superiores",l:"Cocinas",d:"Gabinetes de pared con puertas de cierre suave y repisas internas."},
- {n:"Cocina con muebles inferiores",l:"Cocinas",d:"Gabinetes de piso con cajones, zócalo y espacio para mesón."},
+ {n:"Muebles superiores de cocina",l:"Cocinas",d:"Gabinetes de pared con puertas de cierre lento y repisas internas."},
+ {n:"Muebles inferiores de cocina",l:"Cocinas",d:"Gabinetes de piso con cajones, zócalo y espacio para mesón."},
  {n:"Cocina integral completa",l:"Cocinas",d:"Superiores e inferiores diseñados juntos, a la medida de tu cocina."},
+ {n:"Alacena de cocina de pared",l:"Cocinas",d:"Espacio adicional para almacenar vajilla, despensa y utensilios."},
+ {n:"Alacena modular de cocina",l:"Cocinas",d:"Diseño personalizado para complementar la distribución de tu cocina."},
  {n:"Centro de entretenimiento",l:"Centros de entretenimiento",d:"Espacio para TV, equipos de sonido y almacenamiento cerrado."},
  {n:"Mueble de TV flotante",l:"Muebles de TV",d:"Se instala en la pared y deja el piso libre. Diseño liviano."},
  {n:"Mueble de TV de piso",l:"Muebles de TV",d:"Base firme con cajones o puertas para guardar lo que necesites."},
- {n:"Centro de mesa",l:"Centros de mesa",d:"Mesa auxiliar para sala en madera o acabado a elección."},
+ {n:"Mesa de centro para sala",l:"Mesa de centro para sala",d:"Mesa auxiliar para sala en madera o acabado a elección."},
  {n:"Mesa de noche",l:"Mesas de noche",d:"Con cajón y estante, para flotar en pared o con patas."},
- {n:"Mueble de lavamanos de sobreponer",l:"Lavamanos de sobreponer",d:"Mueble para baño con lavamanos encima, resistente a la humedad."},
+ {n:"Mueble para lavamanos flotante",l:"Muebles para lavamanos",d:"Diseño suspendido que aporta amplitud y modernidad al baño."},
+ {n:"Mueble para lavamanos con base",l:"Muebles para lavamanos",d:"Estructura apoyada al piso con espacio de almacenamiento funcional."},
  {n:"Recibidor de sala",l:"Recibidores de sala",d:"Mueble de entrada con espacio para llaves, zapatos y decoración."},
  {n:"Closet de piso a techo",l:"Closets",d:"Aprovecha toda la altura de la pared, con entrepaños, barras y cajones."},
  {n:"Closet con puertas corredizas",l:"Closets",d:"Ideal para espacios pequeños: las puertas no ocupan espacio al abrirse."},
- {n:"Closet con cajonera y zapatero",l:"Closets",d:"Organiza ropa, zapatos y accesorios en un solo mueble a tu medida."}
+ {n:"Closet con cajonera y zapatero",l:"Closets",d:"Organiza ropa, zapatos y accesorios en un solo mueble a tu medida."},
+ {n:"Escritorio ejecutivo",l:"Escritorios",d:"Diseñado a medida para oficina o estudio, con espacio de trabajo cómodo."},
+ {n:"Mueble para baño con almacenamiento",l:"Muebles para baño",d:"Solución funcional para organizar productos de aseo y accesorios."},
+ {n:"Repisa flotante decorativa",l:"Repisas flotantes",d:"Ideal para exhibir decoración, libros o elementos decorativos."},
+ {n:"Puertas",l:"Puertas",d:"Fabricadas a medida con acabados modernos para interiores y diferentes estilos decorativos."}
 ];
 var $=function(id){return document.getElementById(id)};
 var actual="";
